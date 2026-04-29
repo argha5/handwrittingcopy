@@ -25,8 +25,23 @@ class PdfGeneratorService {
     final usableWidth = pageFormat.availableWidth - template.marginLeft - template.marginRight;
     final usableHeight = pageFormat.availableHeight - template.marginTop - template.marginBottom;
 
-    // Split text into words
-    final words = text.split(' ');
+    // Split text into words, keeping newline characters separate for accurate line breaking
+    final rawWords = text.split(RegExp(r'(\s+)'));
+    final words = <String>[];
+    for (var w in rawWords) {
+      if (w.contains('\n')) {
+         // Separate newlines into their own tokens
+         final splitNl = w.split('\n');
+         for (int i = 0; i < splitNl.length; i++) {
+           words.add(splitNl[i]);
+           if (i < splitNl.length - 1) {
+             words.add('\n');
+           }
+         }
+      } else if (w.isNotEmpty) {
+         words.add(w);
+      }
+    }
     int currentWordIndex = 0;
 
     while (currentWordIndex < words.length) {
@@ -89,11 +104,20 @@ class PdfGeneratorService {
     int index = startIndex;
     while (index < words.length) {
       var word = words[index];
+
+      if (word == '\n') {
+        currentX = 0;
+        currentY -= lineHeight;
+        currentY += (_random.nextDouble() - 0.5) * 2 * style.randomnessLevel;
+        index++;
+        continue;
+      }
+
       // Calculate word width (approximate for MVP without complex text measurement)
       double wordWidth = word.length * (style.fontSize * 0.5);
 
       // Line wrapping
-      if (currentX + wordWidth > size.x) {
+      if (currentX + wordWidth > size.x && currentX > 0) {
         currentX = 0;
         currentY -= lineHeight;
 

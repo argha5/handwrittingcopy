@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'editor_screen.dart';
+import 'write_screen.dart';
+import 'image_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -22,11 +24,12 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 40),
             _ModeButton(
               title: 'Write Mode',
-              subtitle: 'Capture style (Coming Soon)',
+              subtitle: 'Draw to capture your handwriting style',
               icon: Icons.draw,
               onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Write Mode coming soon!')),
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const WriteScreen()),
                 );
               },
             ),
@@ -45,11 +48,12 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 20),
             _ModeButton(
               title: 'Image Mode',
-              subtitle: 'Extract text from image (Coming Soon)',
+              subtitle: 'Transcribe text from an image',
               icon: Icons.camera_alt,
               onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Image Mode coming soon!')),
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ImageScreen()),
                 );
               },
             ),
