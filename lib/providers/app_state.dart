@@ -25,4 +25,10 @@ class AppState extends ChangeNotifier {
     _template = newTemplate;
     notifyListeners();
   }
+
+  void resetToDefault() {
+    _style = HandwritingStyle();
+    _template = PageTemplate.blank();
+    notifyListeners();
+  }
 }
