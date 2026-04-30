@@ -66,94 +66,108 @@ class _ImageScreenState extends State<ImageScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Image Mode (Manual OCR)'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.check),
-            tooltip: 'Send to Editor',
-            onPressed: _sendToEditor,
-          ),
-        ],
-      ),
-      body: Row(
-        children: [
-          // Left side: Image Viewer
-          Expanded(
-            flex: 1,
-            child: Container(
-              color: Colors.grey[200],
-              child: _imageFile != null
-                  ? Image.file(File(_imageFile!.path), fit: BoxFit.contain)
-                  : Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.image, size: 64, color: Colors.grey),
-                          const SizedBox(height: 16),
-                          ElevatedButton.icon(
-                            onPressed: () => _pickImage(ImageSource.gallery),
-                            icon: const Icon(Icons.photo_library),
-                            label: const Text('Load Image from Gallery'),
-                          ),
-                          const SizedBox(height: 8),
-                          ElevatedButton.icon(
-                            onPressed: () => _pickImage(ImageSource.camera),
-                            icon: const Icon(Icons.camera_alt),
-                            label: const Text('Take a Photo'),
-                          ),
-                        ],
-                      ),
-                    ),
-            ),
-          ),
+    // For smaller screens, we use a vertical split. For larger, horizontal.
+    final isDesktop = MediaQuery.of(context).size.width > 800;
 
-          // Right side: Manual Transcription / Correction
-          Expanded(
-            flex: 1,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
+    Widget imageSection = Container(
+      width: double.infinity,
+      height: isDesktop ? double.infinity : 300,
+      decoration: BoxDecoration(
+        color: Colors.grey[200],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: _imageFile != null
+          ? Image.file(File(_imageFile!.path), fit: BoxFit.contain)
+          : Center(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
-                    'Transcribe Text',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  const Icon(Icons.image, size: 64, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: () => _pickImage(ImageSource.gallery),
+                    icon: const Icon(Icons.photo_library),
+                    label: const Text('Load Image from Gallery'),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Read the text from the image and type it here. Since this is the non-AI MVP, automatic OCR is disabled.',
-                    style: TextStyle(color: Colors.grey),
+                  ElevatedButton.icon(
+                    onPressed: () => _pickImage(ImageSource.camera),
+                    icon: const Icon(Icons.camera_alt),
+                    label: const Text('Take a Photo'),
                   ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: TextField(
-                      controller: _textController,
-                      maxLines: null,
-                      expands: true,
-                      textAlignVertical: TextAlignVertical.top,
-                      decoration: const InputDecoration(
-                        hintText: 'Type extracted text here...',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton.icon(
-                      onPressed: _sendToEditor,
-                      icon: const Icon(Icons.send),
-                      label: const Text('Send to Type Mode Editor', style: TextStyle(fontSize: 16)),
-                    ),
-                  )
                 ],
               ),
             ),
+    );
+
+    Widget editorSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Transcribe Text',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Read the text from the image and type it here. Since this is the non-AI MVP, automatic OCR is disabled.',
+          style: TextStyle(color: Colors.grey),
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey[300]!),
+            ),
+            child: TextField(
+              controller: _textController,
+              maxLines: null,
+              expands: true,
+              textAlignVertical: TextAlignVertical.top,
+              decoration: const InputDecoration(
+                hintText: 'Type extracted text here...',
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.all(16),
+              ),
+            ),
           ),
-        ],
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton.icon(
+            onPressed: _sendToEditor,
+            icon: const Icon(Icons.send),
+            label: const Text('Send to Type Mode Editor', style: TextStyle(fontSize: 16)),
+          ),
+        )
+      ],
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Image Mode (Manual OCR)'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: isDesktop
+            ? Row(
+                children: [
+                  Expanded(flex: 1, child: imageSection),
+                  const SizedBox(width: 24),
+                  Expanded(flex: 1, child: editorSection),
+                ],
+              )
+            : Column(
+                children: [
+                  imageSection,
+                  const SizedBox(height: 24),
+                  Expanded(child: editorSection),
+                ],
+              ),
       ),
     );
   }

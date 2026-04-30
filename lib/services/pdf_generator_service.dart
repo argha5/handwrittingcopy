@@ -1,76 +1,58 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../models/handwriting_style.dart';
 import '../models/page_template.dart';
 
-class PdfGeneratorService {
-  final Random _random = Random();
+// Record to pass data to the isolate
+class PdfIsolateData {
+  final String text;
+  final HandwritingStyle style;
+  final PageTemplate template;
+  final Uint8List? fontData;
 
-  Future<Uint8List> generatePdf(
-      String text, HandwritingStyle style, PageTemplate template) async {
-    final pdf = pw.Document();
+  PdfIsolateData(this.text, this.style, this.template, this.fontData);
+}
 
-    pw.Font font;
-    try {
-      final fontData = await rootBundle.load('assets/fonts/${style.fontName}-Regular.ttf');
-      font = pw.Font.ttf(fontData);
-    } catch (e) {
-      font = pw.Font.courierOblique();
-    }
+// Top-level function for compute isolate
+Future<Uint8List> _generatePdfIsolate(PdfIsolateData data) async {
+  final pdf = pw.Document();
+  final Random random = Random();
 
-    // A4 size
-    final pageFormat = PdfPageFormat.a4;
-    final usableWidth = pageFormat.availableWidth - template.marginLeft - template.marginRight;
-    final usableHeight = pageFormat.availableHeight - template.marginTop - template.marginBottom;
-
-    // Split text into words, keeping newline characters separate for accurate line breaking
-    final rawWords = text.split(RegExp(r'(\s+)'));
-    final words = <String>[];
-    for (var w in rawWords) {
-      if (w.contains('\n')) {
-         // Separate newlines into their own tokens
-         final splitNl = w.split('\n');
-         for (int i = 0; i < splitNl.length; i++) {
-           words.add(splitNl[i]);
-           if (i < splitNl.length - 1) {
-             words.add('\n');
-           }
-         }
-      } else if (w.isNotEmpty) {
-         words.add(w);
-      }
-    }
-    int currentWordIndex = 0;
-
-    while (currentWordIndex < words.length) {
-      pdf.addPage(
-        pw.Page(
-          pageFormat: pageFormat,
-          margin: pw.EdgeInsets.only(
-            top: template.marginTop,
-            bottom: template.marginBottom,
-            left: template.marginLeft,
-            right: template.marginRight,
-          ),
-          build: (pw.Context context) {
-            return pw.CustomPaint(
-              size: PdfPoint(usableWidth, usableHeight),
-              painter: (PdfGraphics canvas, PdfPoint size) {
-                _drawTemplateBackground(canvas, size, template);
-                currentWordIndex = _renderHandwriting(context, canvas, size, words, currentWordIndex, style, font, template.lineSpacing);
-              },
-            );
-          },
-        ),
-      );
-    }
-
-    return pdf.save();
+  pw.Font font;
+  if (data.fontData != null) {
+    font = pw.Font.ttf(data.fontData!.buffer.asByteData());
+  } else {
+    font = pw.Font.courierOblique();
   }
 
-  void _drawTemplateBackground(PdfGraphics canvas, PdfPoint size, PageTemplate template) {
+  // A4 size
+  final pageFormat = PdfPageFormat.a4;
+  final usableWidth = pageFormat.availableWidth - data.template.marginLeft - data.template.marginRight;
+  final usableHeight = pageFormat.availableHeight - data.template.marginTop - data.template.marginBottom;
+
+  // Split text into words, keeping newline characters separate for accurate line breaking
+  final rawWords = data.text.split(RegExp(r'(\s+)'));
+  final words = <String>[];
+  for (var w in rawWords) {
+    if (w.contains('\n')) {
+       final splitNl = w.split('\n');
+       for (int i = 0; i < splitNl.length; i++) {
+         words.add(splitNl[i]);
+         if (i < splitNl.length - 1) {
+           words.add('\n');
+         }
+       }
+    } else if (w.isNotEmpty) {
+       words.add(w);
+    }
+  }
+
+  int currentWordIndex = 0;
+
+  void drawTemplateBackground(PdfGraphics canvas, PdfPoint size, PageTemplate template) {
     if (template.showLines) {
       canvas.setStrokeColor(PdfColors.lightBlue100);
       canvas.setLineWidth(1.0);
@@ -84,21 +66,19 @@ class PdfGeneratorService {
       canvas.setStrokeColor(PdfColors.red100);
       canvas.setLineWidth(1.0);
       if (template.type == PageTemplateType.notebook) {
-         // Typical notebook vertical margin
          canvas.drawLine(20, 0, 20, size.y);
          canvas.strokePath();
       }
     }
   }
 
-  int _renderHandwriting(pw.Context context, PdfGraphics canvas, PdfPoint size, List<String> words, int startIndex, HandwritingStyle style, pw.Font font, double lineSpacing) {
+  int renderHandwriting(pw.Context context, PdfGraphics canvas, PdfPoint size, List<String> words, int startIndex, HandwritingStyle style, pw.Font font, double lineSpacing) {
     double currentX = 0;
-    double currentY = size.y - lineSpacing; // Start near the top
+    double currentY = size.y - lineSpacing;
 
     final spaceWidth = style.fontSize * 0.5 * style.spacingDensity;
     final lineHeight = lineSpacing;
 
-    // Apply ink density
     canvas.setFillColor(PdfColor(0, 0, 0, style.inkDensity));
 
     int index = startIndex;
@@ -108,58 +88,91 @@ class PdfGeneratorService {
       if (word == '\n') {
         currentX = 0;
         currentY -= lineHeight;
-        currentY += (_random.nextDouble() - 0.5) * 2 * style.randomnessLevel;
+        currentY += (random.nextDouble() - 0.5) * 2 * style.randomnessLevel;
         index++;
         continue;
       }
 
-      // Calculate word width (approximate for MVP without complex text measurement)
       double wordWidth = word.length * (style.fontSize * 0.5);
 
-      // Line wrapping
       if (currentX + wordWidth > size.x && currentX > 0) {
         currentX = 0;
         currentY -= lineHeight;
-
-        // Simulating drift across the line (up or down slightly)
-        currentY += (_random.nextDouble() - 0.5) * 2 * style.randomnessLevel;
+        currentY += (random.nextDouble() - 0.5) * 2 * style.randomnessLevel;
       }
 
-      // Stop if we run out of page space
       if (currentY < 0) {
          return index;
       }
 
-      // Render letter by letter for maximum randomness
       for (int i = 0; i < word.length; i++) {
         final char = word[i];
 
-        // Randomizations
-        final baselineShift = (_random.nextDouble() - 0.5) * 4 * style.randomnessLevel;
-        final rotation = (_random.nextDouble() - 0.5) * 0.1 * style.randomnessLevel + style.slantAngle;
+        final baselineShift = (random.nextDouble() - 0.5) * 4 * style.randomnessLevel;
+        final rotation = (random.nextDouble() - 0.5) * 0.1 * style.randomnessLevel + style.slantAngle;
 
         canvas.saveContext();
 
-        // Move to position and apply rotation (slant)
         final transform = Matrix4.translationValues(currentX, currentY + baselineShift, 0)
           ..multiply(Matrix4.rotationZ(rotation));
         canvas.setTransform(transform);
 
-        // Draw character
         canvas.drawString(font.getFont(context), style.fontSize, char, 0, 0);
 
         canvas.restoreContext();
 
-        // Advance X with slight randomness
-        final charAdvance = (style.fontSize * 0.5) + (_random.nextDouble() * 2 * style.randomnessLevel);
+        final charAdvance = (style.fontSize * 0.5) + (random.nextDouble() * 2 * style.randomnessLevel);
         currentX += charAdvance;
       }
 
-      // Add space between words with randomness
-      currentX += spaceWidth + (_random.nextDouble() * 4 * style.randomnessLevel);
+      currentX += spaceWidth + (random.nextDouble() * 4 * style.randomnessLevel);
       index++;
     }
 
     return index;
+  }
+
+  while (currentWordIndex < words.length) {
+    pdf.addPage(
+      pw.Page(
+        pageFormat: pageFormat,
+        margin: pw.EdgeInsets.only(
+          top: data.template.marginTop,
+          bottom: data.template.marginBottom,
+          left: data.template.marginLeft,
+          right: data.template.marginRight,
+        ),
+        build: (pw.Context context) {
+          return pw.CustomPaint(
+            size: PdfPoint(usableWidth, usableHeight),
+            painter: (PdfGraphics canvas, PdfPoint size) {
+              drawTemplateBackground(canvas, size, data.template);
+              currentWordIndex = renderHandwriting(context, canvas, size, words, currentWordIndex, data.style, font, data.template.lineSpacing);
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  return pdf.save();
+}
+
+class PdfGeneratorService {
+  Future<Uint8List> generatePdf(
+      String text, HandwritingStyle style, PageTemplate template) async {
+
+    Uint8List? fontData;
+    try {
+      final byteData = await rootBundle.load('assets/fonts/${style.fontName}-Regular.ttf');
+      fontData = byteData.buffer.asUint8List();
+    } catch (e) {
+      // ignore, fallback to default font
+    }
+
+    final data = PdfIsolateData(text, style, template, fontData);
+
+    // Run the heavy PDF generation in a background isolate
+    return await compute(_generatePdfIsolate, data);
   }
 }

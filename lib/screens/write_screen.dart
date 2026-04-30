@@ -105,58 +105,81 @@ class _WriteScreenState extends State<WriteScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(16.0),
-            child: Text(
-              'Write a sample sentence (e.g., "The quick brown fox jumps over the lazy dog.") to capture your handwriting slant and spacing.',
-              style: TextStyle(fontSize: 16),
-            ),
-          ),
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.all(16.0),
+      body: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey),
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: GestureDetector(
-                onPanStart: (details) {
-                  setState(() {
-                    _currentStroke = [details.localPosition];
-                  });
-                },
-                onPanUpdate: (details) {
-                  setState(() {
-                    _currentStroke.add(details.localPosition);
-                  });
-                },
-                onPanEnd: (details) {
-                  setState(() {
-                    _strokes.add(List.from(_currentStroke));
-                    _currentStroke.clear();
-                  });
-                },
-                child: CustomPaint(
-                  painter: HandwritingPainter(strokes: _strokes, currentStroke: _currentStroke),
-                  size: Size.infinite,
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      'Write a sample sentence (e.g., "The quick brown fox jumps over the lazy dog.") to capture your handwriting slant and spacing heuristics.',
+                      style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(13),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: GestureDetector(
+                  onPanStart: (details) {
+                    setState(() {
+                      _currentStroke = [details.localPosition];
+                    });
+                  },
+                  onPanUpdate: (details) {
+                    setState(() {
+                      _currentStroke.add(details.localPosition);
+                    });
+                  },
+                  onPanEnd: (details) {
+                    setState(() {
+                      _strokes.add(List.from(_currentStroke));
+                      _currentStroke.clear();
+                    });
+                  },
+                  child: CustomPaint(
+                    painter: HandwritingPainter(strokes: _strokes, currentStroke: _currentStroke),
+                    size: Size.infinite,
+                  ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: ElevatedButton.icon(
-              onPressed: _analyzeAndApply,
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('Analyze & Apply Style', style: TextStyle(fontSize: 18)),
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 50),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton.icon(
+                onPressed: _analyzeAndApply,
+                icon: const Icon(Icons.auto_awesome),
+                label: const Text('Analyze & Apply Style', style: TextStyle(fontSize: 18)),
               ),
-            ),
-          )
-        ],
+            )
+          ],
+        ),
       ),
     );
   }

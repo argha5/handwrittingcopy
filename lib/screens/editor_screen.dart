@@ -46,33 +46,50 @@ class _EditorScreenState extends State<EditorScreen> {
               );
             },
           ),
-        ],
-      ),
-      body: Row(
-        children: [
-          // Text Input Area
-          Expanded(
-            flex: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: TextField(
-                controller: _textController,
-                maxLines: null,
-                expands: true,
-                textAlignVertical: TextAlignVertical.top,
-                decoration: const InputDecoration(
-                  hintText: 'Type your text here...',
-                  border: OutlineInputBorder(),
-                ),
-              ),
+          Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.settings),
+              tooltip: 'Style Settings',
+              onPressed: () => Scaffold.of(context).openEndDrawer(),
             ),
           ),
-          // Settings Panel
-          const Expanded(
-            flex: 1,
-            child: StyleSettingsPanel(),
-          ),
         ],
+      ),
+      endDrawer: Drawer(
+        width: MediaQuery.of(context).size.width > 600 ? 400 : MediaQuery.of(context).size.width * 0.85,
+        child: const SafeArea(child: StyleSettingsPanel()),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(13), // ~0.05 opacity
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: TextField(
+            controller: _textController,
+            maxLines: null,
+            expands: true,
+            textAlignVertical: TextAlignVertical.top,
+            style: const TextStyle(fontSize: 18, height: 1.5),
+            decoration: InputDecoration(
+              hintText: 'Start typing your document here...',
+              hintStyle: TextStyle(color: Colors.grey[400]),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.all(24),
+            ),
+          ),
+        ),
       ),
     );
   }
