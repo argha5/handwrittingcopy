@@ -19,11 +19,25 @@ class StyleSettingsPanel extends StatelessWidget {
             padding: const EdgeInsets.all(16.0),
             child: ListView(
               children: [
-                const Text('Settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    TextButton.icon(
+                      onPressed: () => appState.resetToDefault(),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Reset'),
+                    ),
+                  ],
+                ),
                 const Divider(),
 
+                // Pen Style Group
+                const Text('Pen Style', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+
                 // Font Selection
-                const Text('Handwriting Font', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text('Handwriting Font', style: TextStyle(fontWeight: FontWeight.w500)),
                 DropdownButton<String>(
                   value: style.fontName,
                   isExpanded: true,
@@ -40,8 +54,9 @@ class StyleSettingsPanel extends StatelessWidget {
                 const SizedBox(height: 10),
 
                 // Font Size
-                const Text('Font Size'),
-                Slider(
+                _buildSliderRow(
+                  label: 'Font Size',
+                  icon: Icons.format_size,
                   value: style.fontSize,
                   min: 10,
                   max: 40,
@@ -49,8 +64,9 @@ class StyleSettingsPanel extends StatelessWidget {
                 ),
 
                 // Slant Angle
-                const Text('Slant Angle'),
-                Slider(
+                _buildSliderRow(
+                  label: 'Slant Angle',
+                  icon: Icons.text_rotation_angledown,
                   value: style.slantAngle,
                   min: -0.5,
                   max: 0.5,
@@ -58,8 +74,9 @@ class StyleSettingsPanel extends StatelessWidget {
                 ),
 
                 // Spacing Density
-                const Text('Spacing Density'),
-                Slider(
+                _buildSliderRow(
+                  label: 'Spacing Density',
+                  icon: Icons.format_line_spacing,
                   value: style.spacingDensity,
                   min: 0.5,
                   max: 2.0,
@@ -67,8 +84,9 @@ class StyleSettingsPanel extends StatelessWidget {
                 ),
 
                 // Randomness Level
-                const Text('Randomness (Humanization)'),
-                Slider(
+                _buildSliderRow(
+                  label: 'Randomness (Humanization)',
+                  icon: Icons.shuffle,
                   value: style.randomnessLevel,
                   min: 0.0,
                   max: 1.0,
@@ -76,8 +94,9 @@ class StyleSettingsPanel extends StatelessWidget {
                 ),
 
                 // Ink Density
-                const Text('Ink Density / Opacity'),
-                Slider(
+                _buildSliderRow(
+                  label: 'Ink Density / Opacity',
+                  icon: Icons.opacity,
                   value: style.inkDensity,
                   min: 0.2,
                   max: 1.0,
@@ -85,7 +104,11 @@ class StyleSettingsPanel extends StatelessWidget {
                 ),
 
                 const Divider(),
-                const Text('Page Template', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                // Page Layout Group
+                const Text('Page Layout', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+
+                const Text('Page Template', style: TextStyle(fontWeight: FontWeight.w500)),
                 DropdownButton<PageTemplateType>(
                   value: template.type,
                   isExpanded: true,
@@ -115,6 +138,34 @@ class StyleSettingsPanel extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSliderRow({
+    required String label,
+    required IconData icon,
+    required double value,
+    required double min,
+    required double max,
+    required ValueChanged<double> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 16, color: Colors.grey[700]),
+            const SizedBox(width: 8),
+            Text(label),
+          ],
+        ),
+        Slider(
+          value: value,
+          min: min,
+          max: max,
+          onChanged: onChanged,
+        ),
+      ],
     );
   }
 }

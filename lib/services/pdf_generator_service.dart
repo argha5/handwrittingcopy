@@ -113,8 +113,12 @@ class PdfGeneratorService {
         continue;
       }
 
-      // Calculate word width (approximate for MVP without complex text measurement)
-      double wordWidth = word.length * (style.fontSize * 0.5);
+      // Calculate word width based on the actual advance of each character rendering
+      double wordWidth = 0;
+      for (int i = 0; i < word.length; i++) {
+        final charAdvance = font.getFont(context).glyphMetrics(word.codeUnitAt(i)).advanceWidth * style.fontSize;
+        wordWidth += charAdvance;
+      }
 
       // Line wrapping
       if (currentX + wordWidth > size.x && currentX > 0) {
@@ -126,6 +130,8 @@ class PdfGeneratorService {
       }
 
       // Stop if we run out of page space
+      // For fonts that descend below the baseline, let's leave a bit of a buffer.
+      // But if the line is going to draw off the page, break and go to next page
       if (currentY < 0) {
          return index;
       }
@@ -151,8 +157,8 @@ class PdfGeneratorService {
         canvas.restoreContext();
 
         // Advance X with slight randomness
-        final charAdvance = (style.fontSize * 0.5) + (_random.nextDouble() * 2 * style.randomnessLevel);
-        currentX += charAdvance;
+        final charAdvance = font.getFont(context).glyphMetrics(char.codeUnitAt(0)).advanceWidth * style.fontSize;
+        currentX += charAdvance + (_random.nextDouble() * 2 * style.randomnessLevel);
       }
 
       // Add space between words with randomness
